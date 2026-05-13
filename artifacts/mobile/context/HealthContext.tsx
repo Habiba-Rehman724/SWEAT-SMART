@@ -39,6 +39,9 @@ export interface DailyLog {
   sleepQuality?: "poor" | "fair" | "good" | "excellent";
   stressLevel?: number;
   mood?: number;
+  energyLevel?: number;
+  symptoms?: string[];
+  dailyNotes?: string;
   exercises: ExerciseLog[];
   hydrationLogs: number[];
   mindfulnessMinutes?: number;
@@ -89,7 +92,7 @@ const defaultProfile: HealthProfile = {
 };
 
 const defaultBadges: Badge[] = [
-  { id: "first_login", name: "First Step", description: "Joined FitLife", icon: "star", earned: true, earnedDate: new Date().toISOString() },
+  { id: "first_login", name: "First Step", description: "Joined SweatSmart", icon: "star", earned: true, earnedDate: new Date().toISOString() },
   { id: "streak_7", name: "Week Warrior", description: "7 day streak", icon: "flame", earned: false },
   { id: "streak_30", name: "Monthly Master", description: "30 day streak", icon: "trophy", earned: false },
   { id: "workouts_10", name: "Fitness Fan", description: "Completed 10 workouts", icon: "fitness", earned: false },
@@ -157,7 +160,7 @@ const HealthContext = createContext<HealthContextValue>({
 });
 
 function getHealthKey(userId: string) {
-  return `fitlife_health_${userId}`;
+  return `sweatsmart_health_${userId}`;
 }
 
 function getTodayDateStr() {

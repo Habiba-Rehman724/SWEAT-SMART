@@ -49,7 +49,7 @@ export default function AuthScreen() {
     const ok = await login(loginForm.username, loginForm.password);
     setIsLoading(false);
     if (!ok) {
-      setError("Invalid credentials. Please try again.");
+      setError("Invalid username or password. Please try again.");
     }
   }
 
@@ -58,6 +58,14 @@ export default function AuthScreen() {
     const { name, username, email, password, confirmPassword } = registerForm;
     if (!name || !username || !email || !password) {
       setError("Please fill in all fields");
+      return;
+    }
+    if (username.length < 3) {
+      setError("Username must be at least 3 characters");
+      return;
+    }
+    if (!/^[a-zA-Z0-9_]+$/.test(username)) {
+      setError("Username can only contain letters, numbers, and underscores");
       return;
     }
     if (password !== confirmPassword) {
@@ -97,7 +105,7 @@ export default function AuthScreen() {
           <View style={styles.logoCircle}>
             <Ionicons name="fitness" size={40} color="#FFFFFF" />
           </View>
-          <Text style={styles.appName}>FitLife</Text>
+          <Text style={styles.appName}>SweatSmart</Text>
           <Text style={styles.tagline}>Your personal wellness companion</Text>
         </LinearGradient>
 
@@ -163,6 +171,12 @@ export default function AuthScreen() {
 
           {tab === "login" ? (
             <View style={styles.form}>
+              <Text style={[styles.formHeading, { color: colors.foreground }]}>
+                Welcome back
+              </Text>
+              <Text style={[styles.formSub, { color: colors.mutedForeground }]}>
+                Sign in with your username or email
+              </Text>
               <InputField
                 label="Username or Email"
                 value={loginForm.username}
@@ -202,6 +216,12 @@ export default function AuthScreen() {
             </View>
           ) : (
             <View style={styles.form}>
+              <Text style={[styles.formHeading, { color: colors.foreground }]}>
+                Create your account
+              </Text>
+              <Text style={[styles.formSub, { color: colors.mutedForeground }]}>
+                Join SweatSmart to start your wellness journey
+              </Text>
               <InputField
                 label="Full Name"
                 value={registerForm.name}
@@ -215,14 +235,15 @@ export default function AuthScreen() {
                 label="Username"
                 value={registerForm.username}
                 onChangeText={(v) =>
-                  setRegisterForm((f) => ({ ...f, username: v }))
+                  setRegisterForm((f) => ({ ...f, username: v.toLowerCase() }))
                 }
                 autoCapitalize="none"
                 icon="at-outline"
                 colors={colors}
+                hint="Letters, numbers, underscores only"
               />
               <InputField
-                label="Email"
+                label="Email Address"
                 value={registerForm.email}
                 onChangeText={(v) =>
                   setRegisterForm((f) => ({ ...f, email: v }))
@@ -243,6 +264,7 @@ export default function AuthScreen() {
                 colors={colors}
                 rightIcon={showPassword ? "eye-off-outline" : "eye-outline"}
                 onRightIconPress={() => setShowPassword(!showPassword)}
+                hint="At least 6 characters"
               />
               <InputField
                 label="Confirm Password"
@@ -287,6 +309,7 @@ function InputField({
   colors,
   rightIcon,
   onRightIconPress,
+  hint,
 }: {
   label: string;
   value: string;
@@ -298,6 +321,7 @@ function InputField({
   colors: any;
   rightIcon?: keyof typeof Ionicons.glyphMap;
   onRightIconPress?: () => void;
+  hint?: string;
 }) {
   return (
     <View style={styles.inputWrapper}>
@@ -339,6 +363,11 @@ function InputField({
           </TouchableOpacity>
         )}
       </View>
+      {hint && (
+        <Text style={[styles.hintText, { color: colors.mutedForeground }]}>
+          {hint}
+        </Text>
+      )}
     </View>
   );
 }
@@ -383,9 +412,12 @@ const styles = StyleSheet.create({
   },
   tabText: { fontSize: 14, fontFamily: "Inter_500Medium" },
   tabTextActive: { fontFamily: "Inter_700Bold" },
+  formHeading: { fontSize: 22, fontFamily: "Inter_700Bold" },
+  formSub: { fontSize: 14, fontFamily: "Inter_400Regular", marginTop: 4, marginBottom: 8 },
   form: { gap: 16 },
   inputWrapper: { gap: 6 },
   inputLabel: { fontSize: 13, fontFamily: "Inter_500Medium" },
+  hintText: { fontSize: 11, fontFamily: "Inter_400Regular" },
   inputRow: {
     flexDirection: "row",
     alignItems: "center",

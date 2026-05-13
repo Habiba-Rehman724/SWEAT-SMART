@@ -24,6 +24,22 @@ const FAT_DISTRIBUTIONS = [
   { id: "inverted_triangle", label: "Inverted Triangle", description: "Broader shoulders, slim hips", targetAreas: ["Lower Body", "Legs"], exercises: ["Deadlifts", "Squats", "Leg Press", "Calf Raises"] },
 ];
 
+const ACTIVITY_LABELS: Record<string, string> = {
+  sedentary: "Sedentary",
+  light: "Lightly Active",
+  moderate: "Moderately Active",
+  active: "Very Active",
+  very_active: "Extremely Active",
+};
+
+const ACTIVITY_DESCS: Record<string, string> = {
+  sedentary: "Little or no exercise",
+  light: "Light exercise 1–3 days/wk",
+  moderate: "Moderate exercise 3–5 days/wk",
+  active: "Hard exercise 6–7 days/wk",
+  very_active: "Physical job + hard exercise",
+};
+
 export default function CalculatorsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -63,8 +79,8 @@ export default function CalculatorsScreen() {
     const a = parseFloat(age);
     if (!w || !h || !a) return null;
     return gender === "female"
-      ? +(655 + 9.563 * w + 1.85 * h - 4.676 * a).toFixed(0)
-      : +(88.36 + 13.4 * w + 4.8 * h - 5.7 * a).toFixed(0);
+      ? +((10 * w) + (6.25 * h) - (5 * a) - 161).toFixed(0)
+      : +((10 * w) + (6.25 * h) - (5 * a) + 5).toFixed(0);
   }, [weight, height, age, gender]);
 
   const activityMultiplier =
@@ -78,24 +94,47 @@ export default function CalculatorsScreen() {
     const h = parseFloat(height);
     if (!w || !n || !h) return null;
     if (gender === "male") {
-      return +(495 / (1.0324 - 0.19077 * Math.log10(w - n) + 0.15456 * Math.log10(h)) - 450).toFixed(1);
+      const val = 495 / (1.0324 - 0.19077 * Math.log10(w - n) + 0.15456 * Math.log10(h)) - 450;
+      return +val.toFixed(1);
     }
     const hp = parseFloat(hip);
     if (!hp) return null;
-    return +(495 / (1.29579 - 0.35004 * Math.log10(w + hp - n) + 0.22100 * Math.log10(h)) - 450).toFixed(1);
+    const val = 495 / (1.29579 - 0.35004 * Math.log10(w + hp - n) + 0.22100 * Math.log10(h)) - 450;
+    return +val.toFixed(1);
   }, [waist, neck, hip, height, gender]);
+
+  const bodyFatCategory = useMemo(() => {
+    if (bodyFat === null) return "";
+    if (gender === "male") {
+      if (bodyFat < 6) return "Essential Fat";
+      if (bodyFat < 14) return "Athletic";
+      if (bodyFat < 18) return "Fitness";
+      if (bodyFat < 25) return "Average";
+      return "Obese";
+    } else {
+      if (bodyFat < 14) return "Essential Fat";
+      if (bodyFat < 21) return "Athletic";
+      if (bodyFat < 25) return "Fitness";
+      if (bodyFat < 32) return "Average";
+      return "Obese";
+    }
+  }, [bodyFat, gender]);
 
   const idealWeights = useMemo(() => {
     const h = parseFloat(height);
     if (!h) return null;
     const inches = h / 2.54;
-    const baseInches = gender === "female" ? 45.5 : 50;
-    const brocaKg = +(h - 100 - (h - 150) / 4).toFixed(1);
-    const hamiltonKg = +(baseInches + 2.3 * (inches - 60)).toFixed(1);
-    const devinKg = gender === "female"
-      ? +(45.5 + 2.3 * (inches - 60)).toFixed(1)
-      : +(50 + 2.3 * (inches - 60)).toFixed(1);
-    return { broca: brocaKg, hamilton: hamiltonKg, devin: devinKg };
+    const extraInches = Math.max(0, inches - 60);
+    const brocaKg = gender === "male"
+      ? +(h - 100).toFixed(1)
+      : +(h - 105).toFixed(1);
+    const hamwiKg = gender === "male"
+      ? +(48 + 2.7 * extraInches).toFixed(1)
+      : +(45.5 + 2.2 * extraInches).toFixed(1);
+    const devineKg = gender === "male"
+      ? +(50 + 2.3 * extraInches).toFixed(1)
+      : +(45.5 + 2.3 * extraInches).toFixed(1);
+    return { broca: brocaKg, hamwi: hamwiKg, devine: devineKg };
   }, [height, gender]);
 
   async function saveProfile() {
@@ -115,8 +154,8 @@ export default function CalculatorsScreen() {
     { id: "bmi", label: "BMI", icon: "body" },
     { id: "bmr", label: "Calories", icon: "flame" },
     { id: "bf", label: "Body Fat", icon: "analytics" },
-    { id: "ideal", label: "Ideal Weight", icon: "scale" },
-    { id: "fat_dist", label: "Fat Shape", icon: "fitness" },
+    { id: "ideal", label: "Ideal Wt", icon: "scale" },
+    { id: "fat_dist", label: "Body Shape", icon: "fitness" },
   ];
 
   return (
@@ -174,7 +213,7 @@ export default function CalculatorsScreen() {
         )}
 
         {activeTab === "bmi" && bmi !== null && (
-          <ResultCard title="Body Mass Index" color={colors.calculators}>
+          <ResultCard title="Body Mass Index (BMI)" color={colors.calculators}>
             <View style={styles.bmiResult}>
               <Text style={[styles.bigValue, { color: bmiColor }]}>{bmi}</Text>
               <View style={[styles.bmiCatBadge, { backgroundColor: bmiColor + "22" }]}>
@@ -188,54 +227,59 @@ export default function CalculatorsScreen() {
               <View style={[styles.bmiSegment, { backgroundColor: colors.destructive }]} />
             </View>
             <View style={styles.bmiLabels}>
-              {["< 18.5", "18.5–24.9", "25–29.9", "≥ 30"].map((l) => (
+              {["< 18.5\nUnderweight", "18.5–24.9\nNormal", "25–29.9\nOverweight", "≥ 30\nObese"].map((l) => (
                 <Text key={l} style={[styles.bmiLabel, { color: colors.mutedForeground }]}>{l}</Text>
               ))}
             </View>
-            <InfoBox text="BMI is a screening tool, not a diagnostic measure. Consult a healthcare provider for a complete assessment." colors={colors} />
+            <InfoBox text="Formula: weight(kg) ÷ height(m)². BMI is a screening tool, not a diagnostic measure. Consult a healthcare provider for a complete assessment." colors={colors} />
           </ResultCard>
         )}
 
         {activeTab === "bmr" && (
           <>
             <View style={[styles.inputsCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-              <Text style={[styles.inputLabel, { color: colors.mutedForeground }]}>Activity Level</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                <View style={styles.activityRow}>
-                  {(["sedentary", "light", "moderate", "active", "very_active"] as const).map((a) => (
-                    <TouchableOpacity
-                      key={a}
+              <Text style={[styles.inputLabel, { color: colors.foreground }]}>Activity Level</Text>
+              {(["sedentary", "light", "moderate", "active", "very_active"] as const).map((a) => (
+                <TouchableOpacity
+                  key={a}
+                  style={[
+                    styles.activityBtn,
+                    { borderColor: colors.border, backgroundColor: colors.muted },
+                    activityLevel === a && { backgroundColor: colors.calculators + "18", borderColor: colors.calculators },
+                  ]}
+                  onPress={() => setActivityLevel(a)}
+                >
+                  <View style={styles.activityBtnContent}>
+                    <Text
                       style={[
-                        styles.activityBtn,
-                        { borderColor: colors.border },
-                        activityLevel === a && { backgroundColor: colors.calculators, borderColor: colors.calculators },
+                        styles.activityBtnText,
+                        { color: activityLevel === a ? colors.calculators : colors.foreground },
                       ]}
-                      onPress={() => setActivityLevel(a)}
                     >
-                      <Text
-                        style={[
-                          styles.activityBtnText,
-                          { color: activityLevel === a ? "#FFFFFF" : colors.foreground },
-                        ]}
-                      >
-                        {a.replace("_", " ")}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              </ScrollView>
+                      {ACTIVITY_LABELS[a]}
+                    </Text>
+                    <Text style={[styles.activityBtnDesc, { color: colors.mutedForeground }]}>
+                      {ACTIVITY_DESCS[a]}
+                    </Text>
+                  </View>
+                  {activityLevel === a && (
+                    <Ionicons name="checkmark-circle" size={20} color={colors.calculators} />
+                  )}
+                </TouchableOpacity>
+              ))}
             </View>
             {bmr && tdee && (
-              <ResultCard title="Metabolism" color={colors.calculators}>
+              <ResultCard title="Metabolism (Mifflin-St Jeor)" color={colors.calculators}>
                 <View style={styles.twoColResults}>
                   <SubResult label="BMR" value={`${bmr}`} unit="kcal/day" color={colors.calculators} />
                   <SubResult label="TDEE" value={`${tdee}`} unit="kcal/day" color="#F59E0B" />
                 </View>
                 <View style={styles.calGoals}>
-                  <CalGoalRow label="Lose Weight" value={tdee - 500} color={colors.success} />
-                  <CalGoalRow label="Maintain" value={tdee} color={colors.calculators} />
-                  <CalGoalRow label="Gain Muscle" value={tdee + 300} color={colors.warning} />
+                  <CalGoalRow label="Weight Loss (−500 kcal)" value={tdee - 500} color={colors.success} />
+                  <CalGoalRow label="Maintain Weight" value={tdee} color={colors.calculators} />
+                  <CalGoalRow label="Muscle Gain (+300 kcal)" value={tdee + 300} color={colors.warning} />
                 </View>
+                <InfoBox text="BMR = resting calories. TDEE = total daily energy including activity. Adjust by ±500 kcal/day to lose or gain ~0.5 kg/week." colors={colors} />
               </ResultCard>
             )}
           </>
@@ -244,6 +288,9 @@ export default function CalculatorsScreen() {
         {activeTab === "bf" && (
           <>
             <View style={[styles.inputsCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <Text style={[styles.inputLabel, { color: colors.mutedForeground }]}>
+                Measure at the widest point
+              </Text>
               <CalcInput label="Waist (cm)" value={waist} onChange={setWaist} />
               <CalcInput label="Neck (cm)" value={neck} onChange={setNeck} />
               {gender === "female" && (
@@ -251,32 +298,54 @@ export default function CalculatorsScreen() {
               )}
             </View>
             {bodyFat !== null && (
-              <ResultCard title="Body Fat %" color={colors.calculators}>
-                <Text style={[styles.bigValue, { color: colors.calculators }]}>{bodyFat}%</Text>
-                <Text style={[styles.resultSub, { color: colors.mutedForeground }]}>
-                  {bodyFat < (gender === "female" ? 20 : 10) ? "Essential fat" :
-                   bodyFat < (gender === "female" ? 33 : 25) ? "Athletic to acceptable range" :
-                   "High body fat — consider lifestyle changes"}
-                </Text>
-                <InfoBox text="This uses the U.S. Navy circumference method. Results are estimates." colors={colors} />
+              <ResultCard title="Body Fat % (U.S. Navy Method)" color={colors.calculators}>
+                <View style={styles.bfRow}>
+                  <Text style={[styles.bigValue, { color: colors.calculators }]}>{bodyFat}%</Text>
+                  <View style={[styles.bmiCatBadge, { backgroundColor: colors.calculators + "22" }]}>
+                    <Text style={[styles.bmiCatText, { color: colors.calculators }]}>{bodyFatCategory}</Text>
+                  </View>
+                </View>
+                <View style={styles.bfRanges}>
+                  {(gender === "male"
+                    ? [["Essential", "2–5%"], ["Athletic", "6–13%"], ["Fitness", "14–17%"], ["Average", "18–24%"], ["Obese", "25%+"]]
+                    : [["Essential", "10–13%"], ["Athletic", "14–20%"], ["Fitness", "21–24%"], ["Average", "25–31%"], ["Obese", "32%+"]]
+                  ).map(([label, range]) => (
+                    <View key={label} style={styles.bfRangeRow}>
+                      <Text style={[styles.bfRangeLabel, { color: colors.mutedForeground }]}>{label}</Text>
+                      <Text style={[styles.bfRangeVal, { color: colors.foreground }]}>{range}</Text>
+                    </View>
+                  ))}
+                </View>
+                <InfoBox text="Uses the U.S. Navy circumference method. Results are estimates. DEXA scan is gold standard." colors={colors} />
               </ResultCard>
             )}
           </>
         )}
 
         {activeTab === "ideal" && idealWeights && (
-          <ResultCard title="Ideal Weight Range" color={colors.calculators}>
-            <SubResult label="Broca Formula" value={`${idealWeights.broca}`} unit="kg" color={colors.calculators} />
-            <SubResult label="Hamwi Formula" value={`${idealWeights.hamilton}`} unit="kg" color="#7C3AED" />
-            <SubResult label="Devine Formula" value={`${idealWeights.devin}`} unit="kg" color="#EA580C" />
-            <InfoBox text="Ideal weight ranges are estimates. Individual factors vary." colors={colors} />
+          <ResultCard title="Ideal Weight Estimates" color={colors.calculators}>
+            <SubResult label="Broca Index" value={`${idealWeights.broca}`} unit="kg" color={colors.calculators} />
+            <SubResult label="Hamwi Formula" value={`${idealWeights.hamwi}`} unit="kg" color="#7C3AED" />
+            <SubResult label="Devine Formula" value={`${idealWeights.devine}`} unit="kg" color="#EA580C" />
+            <View style={[styles.formulaList, { borderTopColor: colors.border }]}>
+              <Text style={[styles.formulaItem, { color: colors.mutedForeground }]}>
+                Broca: {gender === "male" ? "height(cm) − 100" : "height(cm) − 105"}
+              </Text>
+              <Text style={[styles.formulaItem, { color: colors.mutedForeground }]}>
+                Hamwi: {gender === "male" ? "48 + 2.7 × (height in − 60)" : "45.5 + 2.2 × (height in − 60)"}
+              </Text>
+              <Text style={[styles.formulaItem, { color: colors.mutedForeground }]}>
+                Devine: {gender === "male" ? "50 + 2.3 × (height in − 60)" : "45.5 + 2.3 × (height in − 60)"}
+              </Text>
+            </View>
+            <InfoBox text="These are estimates. Ideal weight varies based on muscle mass, bone density, and individual factors." colors={colors} />
           </ResultCard>
         )}
 
         {activeTab === "fat_dist" && (
           <>
             <Text style={[styles.sectionLabel, { color: colors.foreground }]}>
-              Select your body shape to get targeted exercise recommendations
+              Select your body shape for targeted exercise recommendations
             </Text>
             {FAT_DISTRIBUTIONS.map((fd) => (
               <TouchableOpacity
@@ -397,7 +466,7 @@ function ResultCard({ title, color, children }: { title: string; color: string; 
 function SubResult({ label, value, unit, color }: { label: string; value: string; unit: string; color: string }) {
   const colors = useColors();
   return (
-    <View style={styles.subResultRow}>
+    <View style={[styles.subResultRow, { borderBottomColor: colors.border }]}>
       <Text style={[styles.subResultLabel, { color: colors.mutedForeground }]}>{label}</Text>
       <View style={styles.subResultValue}>
         <Text style={[styles.subResultNum, { color }]}>{value}</Text>
@@ -443,30 +512,37 @@ const styles = StyleSheet.create({
   inputField: { gap: 6 },
   inputLabel: { fontSize: 13, fontFamily: "Inter_500Medium" },
   numInput: { borderRadius: 10, borderWidth: 1, padding: 12, fontSize: 16, fontFamily: "Inter_400Regular" },
-  activityRow: { flexDirection: "row", gap: 8 },
-  activityBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, borderWidth: 1 },
-  activityBtnText: { fontSize: 12, fontFamily: "Inter_500Medium" },
+  activityBtn: { flexDirection: "row", alignItems: "center", padding: 12, borderRadius: 12, borderWidth: 1.5, gap: 10 },
+  activityBtnContent: { flex: 1 },
+  activityBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
+  activityBtnDesc: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 2 },
   resultCard: { borderRadius: 16, padding: 20, borderWidth: 1, gap: 16 },
   resultTitle: { fontSize: 16, fontFamily: "Inter_700Bold" },
   bigValue: { fontSize: 52, fontFamily: "Inter_700Bold" },
+  bfRow: { flexDirection: "row", alignItems: "center", gap: 16 },
   bmiResult: { flexDirection: "row", alignItems: "center", gap: 16 },
   bmiCatBadge: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20 },
   bmiCatText: { fontSize: 14, fontFamily: "Inter_700Bold" },
   bmiScale: { flexDirection: "row", height: 8, borderRadius: 4, overflow: "hidden" },
   bmiSegment: { flex: 1 },
   bmiLabels: { flexDirection: "row", justifyContent: "space-between" },
-  bmiLabel: { fontSize: 10, fontFamily: "Inter_400Regular", textAlign: "center" },
+  bmiLabel: { fontSize: 9, fontFamily: "Inter_400Regular", textAlign: "center", flex: 1 },
   twoColResults: { flexDirection: "row", justifyContent: "space-around" },
-  subResultRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 8, borderBottomWidth: 0.5, borderBottomColor: "#E2E8F0" },
+  subResultRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 8, borderBottomWidth: 0.5 },
   subResultLabel: { fontSize: 14, fontFamily: "Inter_400Regular" },
   subResultValue: { flexDirection: "row", alignItems: "baseline", gap: 4 },
   subResultNum: { fontSize: 22, fontFamily: "Inter_700Bold" },
   subResultUnit: { fontSize: 12, fontFamily: "Inter_400Regular" },
   calGoals: { gap: 8 },
   calGoalRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 12, borderRadius: 10 },
-  calGoalLabel: { fontSize: 14, fontFamily: "Inter_500Medium" },
+  calGoalLabel: { fontSize: 13, fontFamily: "Inter_500Medium" },
   calGoalValue: { fontSize: 15, fontFamily: "Inter_700Bold" },
-  resultSub: { fontSize: 14, fontFamily: "Inter_400Regular" },
+  bfRanges: { gap: 6 },
+  bfRangeRow: { flexDirection: "row", justifyContent: "space-between" },
+  bfRangeLabel: { fontSize: 13, fontFamily: "Inter_400Regular" },
+  bfRangeVal: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  formulaList: { borderTopWidth: 1, paddingTop: 12, gap: 4 },
+  formulaItem: { fontSize: 11, fontFamily: "Inter_400Regular" },
   infoBox: { flexDirection: "row", gap: 8, padding: 12, borderRadius: 10, alignItems: "flex-start" },
   infoText: { fontSize: 12, fontFamily: "Inter_400Regular", flex: 1 },
   sectionLabel: { fontSize: 14, fontFamily: "Inter_400Regular" },
