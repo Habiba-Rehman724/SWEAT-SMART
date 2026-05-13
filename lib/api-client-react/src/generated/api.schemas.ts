@@ -8,3 +8,103 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface OpenaiConversation {
+  id: number;
+  title: string;
+  createdAt: string;
+}
+
+export interface OpenaiMessage {
+  id: number;
+  conversationId: number;
+  role: string;
+  content: string;
+  createdAt: string;
+}
+
+export interface OpenaiConversationInput {
+  title: string;
+}
+
+export interface OpenaiMessageInput {
+  content: string;
+}
+
+export interface OpenaiConversationWithMessages {
+  id: number;
+  title: string;
+  createdAt: string;
+  messages: OpenaiMessage[];
+}
+
+export interface OpenaiError {
+  error: string;
+}
+
+export interface MealPlanRequest {
+  calories: number;
+  goal: string;
+  restrictions?: string[];
+  healthConditions?: string[];
+  daysCount?: number;
+}
+
+export interface WorkoutRequest {
+  fitnessLevel: string;
+  goal: string;
+  targetAreas?: string[];
+  healthConditions?: string[];
+  durationMinutes?: number;
+  equipment?: string[];
+}
+
+export interface Exercise {
+  name: string;
+  sets?: number;
+  reps?: string;
+  duration?: string;
+  targetArea: string;
+  instructions: string;
+}
+
+export interface WorkoutResponse {
+  plan: string;
+  exercises: Exercise[];
+}
+
+export interface Meal {
+  type: string;
+  name: string;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  ingredients: string[];
+}
+
+export interface DayMeal {
+  day: string;
+  meals: Meal[];
+  totalCalories: number;
+}
+
+export interface MealPlanResponse {
+  plan: string;
+  days: DayMeal[];
+}
+
+export interface HealthAdviceRequest {
+  age: number;
+  gender?: string;
+  bmi: number;
+  conditions?: string[];
+  medications?: string[];
+  goals: string[];
+}
+
+export interface HealthAdviceResponse {
+  advice: string;
+  recommendations: string[];
+  warnings: string[];
+}

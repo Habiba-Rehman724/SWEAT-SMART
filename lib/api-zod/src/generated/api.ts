@@ -14,3 +14,156 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * @summary List all conversations
+ */
+export const ListOpenaiConversationsResponseItem = zod.object({
+  id: zod.number(),
+  title: zod.string(),
+  createdAt: zod.coerce.date(),
+});
+export const ListOpenaiConversationsResponse = zod.array(
+  ListOpenaiConversationsResponseItem,
+);
+
+/**
+ * @summary Create a new conversation
+ */
+export const CreateOpenaiConversationBody = zod.object({
+  title: zod.string(),
+});
+
+/**
+ * @summary Get conversation with messages
+ */
+export const GetOpenaiConversationParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetOpenaiConversationResponse = zod.object({
+  id: zod.number(),
+  title: zod.string(),
+  createdAt: zod.coerce.date(),
+  messages: zod.array(
+    zod.object({
+      id: zod.number(),
+      conversationId: zod.number(),
+      role: zod.string(),
+      content: zod.string(),
+      createdAt: zod.coerce.date(),
+    }),
+  ),
+});
+
+/**
+ * @summary Delete a conversation
+ */
+export const DeleteOpenaiConversationParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+/**
+ * @summary List messages in a conversation
+ */
+export const ListOpenaiMessagesParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const ListOpenaiMessagesResponseItem = zod.object({
+  id: zod.number(),
+  conversationId: zod.number(),
+  role: zod.string(),
+  content: zod.string(),
+  createdAt: zod.coerce.date(),
+});
+export const ListOpenaiMessagesResponse = zod.array(
+  ListOpenaiMessagesResponseItem,
+);
+
+/**
+ * @summary Send a text message and receive a streaming text response
+ */
+export const SendOpenaiMessageParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const SendOpenaiMessageBody = zod.object({
+  content: zod.string(),
+});
+
+/**
+ * @summary Generate an AI meal plan
+ */
+export const GenerateMealPlanBody = zod.object({
+  calories: zod.number(),
+  goal: zod.string(),
+  restrictions: zod.array(zod.string()).optional(),
+  healthConditions: zod.array(zod.string()).optional(),
+  daysCount: zod.number().optional(),
+});
+
+export const GenerateMealPlanResponse = zod.object({
+  plan: zod.string(),
+  days: zod.array(
+    zod.object({
+      day: zod.string(),
+      meals: zod.array(
+        zod.object({
+          type: zod.string(),
+          name: zod.string(),
+          calories: zod.number(),
+          protein: zod.number(),
+          carbs: zod.number(),
+          fat: zod.number(),
+          ingredients: zod.array(zod.string()),
+        }),
+      ),
+      totalCalories: zod.number(),
+    }),
+  ),
+});
+
+/**
+ * @summary Generate an AI workout plan
+ */
+export const GenerateWorkoutBody = zod.object({
+  fitnessLevel: zod.string(),
+  goal: zod.string(),
+  targetAreas: zod.array(zod.string()).optional(),
+  healthConditions: zod.array(zod.string()).optional(),
+  durationMinutes: zod.number().optional(),
+  equipment: zod.array(zod.string()).optional(),
+});
+
+export const GenerateWorkoutResponse = zod.object({
+  plan: zod.string(),
+  exercises: zod.array(
+    zod.object({
+      name: zod.string(),
+      sets: zod.number().optional(),
+      reps: zod.string().optional(),
+      duration: zod.string().optional(),
+      targetArea: zod.string(),
+      instructions: zod.string(),
+    }),
+  ),
+});
+
+/**
+ * @summary Get personalized health advice
+ */
+export const GetHealthAdviceBody = zod.object({
+  age: zod.number(),
+  gender: zod.string().optional(),
+  bmi: zod.number(),
+  conditions: zod.array(zod.string()).optional(),
+  medications: zod.array(zod.string()).optional(),
+  goals: zod.array(zod.string()),
+});
+
+export const GetHealthAdviceResponse = zod.object({
+  advice: zod.string(),
+  recommendations: zod.array(zod.string()),
+  warnings: zod.array(zod.string()),
+});
