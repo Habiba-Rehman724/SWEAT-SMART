@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/sweatsmart/"
+title = "SweatSmart Web"
+version = "1.0.0"
+id = "artifacts/sweatsmart-web"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/sweatsmart/" ]
+localPort = 22097
+
+[services.development]
+run = "pnpm --filter @workspace/sweatsmart-web run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/sweatsmart-web", "run", "build" ]
+publicDir = "artifacts/sweatsmart-web/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22097"
+BASE_PATH = "/sweatsmart/"
