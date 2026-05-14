@@ -21,7 +21,7 @@ type Tab = "profile" | "health" | "settings";
 export default function ProfileScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { user, logout, updateProfile: updateAuthProfile } = useAuth();
+  const { user, updateProfile: updateAuthProfile } = useAuth();
   const { data, updateProfile } = useHealth();
 
   const [activeTab, setActiveTab] = useState<Tab>("profile");
@@ -93,13 +93,6 @@ export default function ProfileScreen() {
     await updateProfile({ medications: profile?.medications.filter((x) => x !== m) ?? [] });
   }
 
-  async function handleLogout() {
-    Alert.alert("Sign Out", "Are you sure you want to sign out?", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Sign Out", style: "destructive", onPress: () => logout() },
-    ]);
-  }
-
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
@@ -108,10 +101,9 @@ export default function ProfileScreen() {
     >
       <View style={[styles.header, { paddingTop: topPad + 16, backgroundColor: "#7C3AED" }]}>
         <View style={styles.avatarCircle}>
-          <Text style={styles.avatarLetter}>{user?.name?.charAt(0)?.toUpperCase() ?? "U"}</Text>
+          <Text style={styles.avatarLetter}>{user?.name?.charAt(0)?.toUpperCase() ?? "S"}</Text>
         </View>
         <Text style={styles.userName}>{user?.name}</Text>
-        <Text style={styles.userHandle}>@{user?.username}</Text>
         <View style={styles.statsRow}>
           <StatItem label="Streak" value={`${data?.currentStreak ?? 0}d`} />
           <StatItem label="Workouts" value={`${data?.totalWorkouts ?? 0}`} />
@@ -205,8 +197,6 @@ export default function ProfileScreen() {
               ) : (
                 <View style={styles.infoList}>
                   <InfoRow label="Full Name" value={user?.name ?? "—"} colors={colors} />
-                  <InfoRow label="Username" value={`@${user?.username ?? "—"}`} colors={colors} />
-                  <InfoRow label="Email" value={user?.email ?? "—"} colors={colors} />
                   <InfoRow label="Gender" value={profile?.gender ? profile.gender.charAt(0).toUpperCase() + profile.gender.slice(1) : "—"} colors={colors} />
                   <InfoRow label="Age" value={profile?.age ? `${profile.age} years` : "—"} colors={colors} />
                   <InfoRow label="Height" value={profile?.height ? `${profile.height} cm` : "—"} colors={colors} />
@@ -362,14 +352,6 @@ export default function ProfileScreen() {
               <SettingRow icon="shield-checkmark" label="Data stored locally on device" color={colors.success} />
               <SettingRow icon="wifi" label="AI features require internet" color={colors.info} />
             </View>
-
-            <TouchableOpacity
-              style={[styles.logoutBtn, { borderColor: colors.destructive }]}
-              onPress={handleLogout}
-            >
-              <Ionicons name="log-out-outline" size={20} color={colors.destructive} />
-              <Text style={[styles.logoutBtnText, { color: colors.destructive }]}>Sign Out</Text>
-            </TouchableOpacity>
           </>
         )}
       </View>
@@ -453,8 +435,7 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: 20, paddingBottom: 24, alignItems: "center" },
   avatarCircle: { width: 80, height: 80, borderRadius: 40, backgroundColor: "rgba(255,255,255,0.25)", alignItems: "center", justifyContent: "center", marginBottom: 12 },
   avatarLetter: { fontSize: 32, fontFamily: "Inter_700Bold", color: "#FFFFFF" },
-  userName: { fontSize: 22, fontFamily: "Inter_700Bold", color: "#FFFFFF" },
-  userHandle: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.7)", marginTop: 2, marginBottom: 16 },
+  userName: { fontSize: 22, fontFamily: "Inter_700Bold", color: "#FFFFFF", marginBottom: 16 },
   statsRow: { flexDirection: "row", gap: 32 },
   statItem: { alignItems: "center" },
   statValue: { fontSize: 22, fontFamily: "Inter_700Bold", color: "#FFFFFF" },
@@ -497,6 +478,4 @@ const styles = StyleSheet.create({
   warningText: { fontSize: 12, fontFamily: "Inter_400Regular", flex: 1, lineHeight: 18 },
   settingRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14, borderBottomWidth: 1 },
   settingLabel: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular" },
-  logoutBtn: { height: 52, borderRadius: 14, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderWidth: 1.5 },
-  logoutBtnText: { fontSize: 16, fontFamily: "Inter_700Bold" },
 });
